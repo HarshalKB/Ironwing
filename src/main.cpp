@@ -240,12 +240,12 @@ static void drawHelp() {
   D2::rect(px, py, pw, ph, 2 * u, RGBA(90, 255, 120, 160));
   D2::text(gUi, "CONTROLS  (F1 to close)", px + 40 * u, py + 14 * u, 34 * u, RGBA(255, 255, 255));
   const char* L[] = {"W / Up", "S / Down", "A / D  (Left/Right)", "Q / E", "Shift or PgUp", "Ctrl or PgDn", "Z  /  C", "B (hold)", "J", "G", "X", "Mouse", "Right mouse (hold)", "O", "Y", "K"};
-  const char* R[] = {"Nose down (push)", "Nose up (pull)", "Roll left / right", "Yaw (rudder) left / right", "Throttle up  (helicopter: raise collective)", "Throttle down  (helicopter: lower collective)", "Full throttle / idle", "Wheel brakes", "Landing thrusters on / off (jets): slow down and settle gently, or rise straight up", "Landing gear up / down", "Flaps out / in", "Virtual stick (move to pitch/roll)", "Look around (cockpit view)", "Mouse stick on / off", "Flight assist (fly-by-wire) on / off", "Autopilot: hold heading and altitude"};
+  const char* R[] = {"Nose down (push)", "Nose up (pull)", "Roll left / right", "Yaw (rudder) left / right", "Throttle up  (helicopter: raise collective)", "Throttle down  (helicopter: lower collective)", "Full throttle / idle", "Air brake in flight (slow down fast before a bend), wheel brakes on the ground", "Landing thrusters on / off (jets): slow down and settle gently, or rise straight up", "Landing gear up / down", "Flaps out / in", "Virtual stick (move to pitch/roll)", "Look around (cockpit view)", "Mouse stick on / off", "Flight assist (fly-by-wire) on / off", "Autopilot: hold heading and altitude"};
   float y = py + 60 * u;
-  for (int i = 0; i < 16; i++) { D2::text(gUi, L[i], px + 40 * u, y, 20 * u, RGBA(255, 220, 90)); D2::text(gUi, R[i], px + 340 * u, y, 20 * u, RGBA(230, 235, 230)); y += 22 * u; }
-  const char* L2[] = {"Space / Left click", "F", "U or middle click", "R  /  T", "V  or  1 - 7", "L", "M", "H", "P / Esc", "Backspace  /  Enter", "F11", "Mouse wheel", "N (hold)  /  I", "Tab (hold)  /  8"};
-  const char* R2[] = {"Fire cannon (X-77: laser)", "Fire selected weapon", "Drone attack, battles: drop flares to fool homing missiles", "Change weapon / change target", "Camera: cockpit, clean, chase, close, orbit, tower, wingtip", "Landing helper: auto / choose airport / off", "Map", "Show / hide HUD", "Pause menu", "Tipped over: flip upright / respawn at base", "Fullscreen", "Zoom (orbit view)", "X-77 Nova: hyper boost / energy shield on or off", "Turn toward the selected target (battles: scores)  /  aiming scope on or off"};
-  for (int i = 0; i < 14; i++) { D2::text(gUi, L2[i], px + 40 * u, y, 20 * u, RGBA(255, 220, 90)); D2::text(gUi, R2[i], px + 340 * u, y, 20 * u, RGBA(230, 235, 230)); y += 22 * u; }
+  for (int i = 0; i < 16; i++) { D2::text(gUi, L[i], px + 40 * u, y, 20 * u, RGBA(255, 220, 90)); D2::text(gUi, R[i], px + 340 * u, y, 20 * u, RGBA(230, 235, 230)); y += 21 * u; }
+  const char* L2[] = {"Space / Left click", "F", "U or middle click", "R  /  T", "V  or  1 - 7", "L", "M", "H", "P / Esc", "Backspace  /  Enter", "F11", "Mouse wheel", "N (hold)  /  I", "Tab (hold)  /  8", "Key above Tab + A / D"};
+  const char* R2[] = {"Fire cannon (X-77: laser)", "Fire selected weapon", "Drone attack, battles: drop flares to fool homing missiles", "Change weapon / change target", "Camera: cockpit, clean, chase, close, orbit, tower, wingtip", "Landing helper: auto / choose airport / off", "Map", "Show / hide HUD", "Pause menu", "Tipped over: flip upright / respawn at base", "Fullscreen", "Zoom (orbit view)", "X-77 Nova: hyper boost / energy shield on or off", "Turn toward the selected target (battles: scores)  /  aiming scope on or off", "Sharp turn for tight canyon bends; also a mouse side button (not in battles)"};
+  for (int i = 0; i < 15; i++) { D2::text(gUi, L2[i], px + 40 * u, y, 20 * u, RGBA(255, 220, 90)); D2::text(gUi, R2[i], px + 340 * u, y, 20 * u, RGBA(230, 235, 230)); y += 21 * u; }
   y += 6 * u;
   D2::text(gUi, "HOW TO LAND (jets)", px + 40 * u, y, 26 * u, RGBA(120, 255, 140)); y += 32 * u;
   const char* T[] = {
@@ -477,7 +477,7 @@ static void updateAudio(float dt) {
     if (p->kind == K_HELI) { a.rotor = p->rotorSpd * (0.65f + 0.35f * p->coll); a.jet = 0.12f * p->rotorSpd; }
     else { a.jet = (0.32f + 0.68f * std::max(p->throttle, p->liftPos * 0.9f)) * (p->fuel > 0 ? 1.f : 0.f); a.ab = std::max(p->ab, 1.7f * p->boostVis); }
     if (p->beamOn) a.laser = 1.f;
-    a.wind = sat(p->speed / 200.f);
+    a.ab = std::max(a.ab, 0.8f * fabsf(p->sharpVis)); a.wind = sat(p->speed / 200.f + (p->onGround ? 0.f : 0.3f * p->brakePos));
     a.stall = (p->stalled && !p->onGround && p->kind != K_HELI) ? 1.f : 0.f;
     a.pullup = (!p->onGround && p->agl < 300.f && p->vspeed < -p->agl * 0.35f) ? 1.f : 0.f;
     a.gear = (!p->onGround && p->agl < 200.f && p->gearPos < 0.5f && p->speed < 90.f && p->kind != K_HELI) ? 1.f : 0.f;
@@ -520,7 +520,7 @@ static bool testPilot(int kind, float dt) {
     float vs = u->agl < 6.f ? -0.8f : -2.5f; u->cPitch = u->cRoll = u->cYaw = 0; u->assist = true; u->cColl = clampf(u->cColl + (vs - u->vspeed) * 0.4f * dt, 0.f, 1.f); if (u->onGround) u->cColl = 0;
     return false;
   }
-  if (kind == 7) {                                         // follows a canyon with the real controls, looking ahead like a person
+  if (kind == 7 || kind == 9) {                            // 9 also uses the air brake and sharp turns. Follows a canyon with the real controls, looking ahead like a person
     float s, d; const Canyon* c = gWorld.nearestCanyon(u->pos, s, d); if (!c) return false;
     static float worst = 0, lastS = -1; static double pt = 0;
     float V = std::max(u->speed, 20.f), look = u->kind == K_HELI ? 70.f + V * 1.2f : V * 1.15f + 40.f; if (s + look > c->length()) { if (lastS >= 0) printf("CANYON END %s t=%.0f hp %.0f worst offset %.0f\n", c->name, sTime, u->hp, worst); lastS = -1; autopilotStep(*u, 900.f, 0.f, 180.f, dt); return false; }
@@ -528,13 +528,19 @@ static bool testPilot(int kind, float dt) {
     V3 aim = c->at(s + look), f = c->dir(s + look), side(-f.z, 0, f.x); float off = 0;
     for (auto& q : c->spires) for (float a = 0.f; a < V * 3.5f; a += 20.f) { V3 p = c->at(s + a), e = c->dir(s + a), sd(-e.z, 0, e.x), v(q.x - p.x, 0, q.z - p.z); if (fabsf(dot(v, e)) < 20.f && len(v) < 200.f) { float k = dot(v, sd); off = k > 0 ? std::min(0.f, k - 105.f) : std::max(0.f, k + 105.f); a = 1e9f; } }
     static float offS = 0; offS += (off - offS) * sat(dt * 2.f);
-    V3 cr; bool toCr = false; if (crystalsLeft(u->pos, cr)) for (auto& k : gCrystals) { float ks, kd; if (k.got || gWorld.nearestCanyon(k.pos, ks, kd) != c || ks < s + 60.f || ks > s + V * 3.f) continue; cr = k.pos; toCr = true; break; }
+    V3 cr; bool toCr = false; if (crystalsLeft(u->pos, cr)) for (auto& k : gCrystals) { float ks, kd; if (k.got || gWorld.nearestCanyon(k.pos, ks, kd) != c || fabsf(kd) > c->halfWidth(ks) || ks < s + 60.f || ks > s + V * 3.f) continue; cr = k.pos; toCr = true; break; }
     aim += side * offS; aim.y = std::max(78.f, gWorld.groundAt(aim.x, aim.z) + 60.f);
     if (toCr) aim = u->pos + norm(cr - u->pos) * look;
     Unit ghost; ghost.type = u->type; ghost.pos = aim; ghost.vel = u->vel; ghost.pos.y -= 0.5f * 9.81f * powf(dist(aim, u->pos) / 900.f, 2.f);
     chaseSteer(*u, ghost, 0.9f, dt, -1e6f);
     if (u->kind == K_HELI) u->cPitch = clampf((V - 48.f) * 0.05f, -0.7f, 0.5f);
     if (u->kind == K_JET) u->cThrottle = clampf(0.55f + ((u->type == M_A10 ? 135.f : 165.f) - V) * 0.03f, 0.f, 1.f);
+    if (kind == 9) {
+      static bool on = false; V3 w = aim - u->pos; float turn = wrapPi(atan2f(w.x, -w.z) - atan2f(u->vel.x, -u->vel.z)); on = fabsf(turn) > (on ? 0.06f : 0.20f);
+      u->sharpOn = on; u->sharp = turn > 0 ? 1.f : -1.f; if (on) u->cPitch = clampf((aim.y - u->pos.y) * 0.02f, -0.6f, 0.6f);
+      u->brake = V > 200.f && u->kind == K_JET;
+      if (u->kind == K_HELI && on) { u->cRoll = u->sharp * 0.5f; u->cYaw = 0; }
+    }
     static float mt = 0; mt -= dt; if (G.locked && mt < 0 && u->ammo[W_SRAAM] > 0) { mt = 1.f; G.weapon = W_SRAAM; if (playerFireWeapon()) fired++; }
     if (sTime - pt > 5) { pt = sTime; printf("CANYON %s s %.0f of %.0f offset %.0f alt %.0f spd %.0f g %.1f hp %.0f dark %.2f fps %.0f\n", c->name, s, c->length(), d, u->pos.y, V, u->gload, u->hp, gWorld.darkAt(u->pos), 1000.f / std::max(sFrameAvg, 0.1f)); fflush(stdout); }
     return false;

@@ -180,6 +180,20 @@ void updatePlayerControls(float dt, const bool* keys, float mdx, float mdy) {
     autopilotStep(*u, G.apAlt, G.apHdg, G.apSpd, dt);
     if (fabsf(tp) + fabsf(tr) > 0.1f || fabsf(G.stickX) > 0.25f || fabsf(G.stickY) > 0.25f) { G.autopilot = false; addMsg("AUTOPILOT OFF", 0xFFFFC040u); }
   }
+  // sharp turn: the key above Tab, or a side button of the mouse
+  static float after = 0; bool was = u->sharpOn;
+  bool key = K(SDL_SCANCODE_GRAVE) || (SDL_GetMouseState(nullptr, nullptr) & (SDL_BUTTON(SDL_BUTTON_X1) | SDL_BUTTON(SDL_BUTTON_X2)));
+  static bool keyWas = false; bool fresh = key && !keyWas; keyWas = key;
+  u->sharpOn = key && !mpActive() && !u->onGround && !u->wantLift && u->liftPos < 0.05f && u->fuel > 0;
+  if (fresh && mpActive()) addMsg("NO SHARP TURNS IN BATTLES", 0xFF40C0FFu);
+  float stick = fabsf(u->cRoll) > fabsf(u->cYaw) ? u->cRoll : u->cYaw;
+  u->sharp = u->sharpOn && fabsf(stick) > 0.12f ? (stick > 0 ? 1.f : -1.f) : 0.f;
+  if (u->sharpOn) { G.autopilot = false; after = 1.2f; if (u->kind == K_HELI) { u->cRoll = u->sharp * 0.5f; u->cYaw = 0; } }
+  else {                                                   // let go: the wings come level by themselves unless the player steers
+    if (was) { u->cRoll = 0; kr = 0; }
+    after -= dt;
+    if (after > 0 && fabsf(tr) < 0.1f && fabsf(G.stickX) < 0.12f && !G.chasing && !u->onGround && u->kind == K_JET) u->cRoll = clampf(asinf(clampf(qright(u->q).y, -1.f, 1.f)) * 1.8f, -1.f, 1.f);
+  }
 }
 void playerToggleThrusters() {
   Unit* u = playerUnit();
@@ -316,6 +330,10 @@ void simStep(float dt) {
         V3 wp = p->pos + qrot(p->q, ex);
         if (Rng((uint64_t)(G.time * 3000) + p->id).f() < 0.4f) (hasPowers(p->type) ? energyGlow : fireGlow)(wp, p->vel * 0.9f - qfwd(p->q) * 15.f, 0.6f, 0.18f);
       }
+    }
+    if (fabsf(p->sharpVis) > 0.25f && p->kind == K_JET) {  // thruster plume on the outside of the turn
+      V3 out = qright(p->q) * (p->sharpVis > 0 ? -1.f : 1.f);
+      for (int k = 0; k < 3; k++) (hasPowers(p->type) ? energyGlow : fireGlow)(p->pos + qfwd(p->q) * (4.f - 4.f * k) + out * 1.8f, p->vel * 0.95f + out * 34.f, 0.45f, 0.14f);
     }
     if (p->kind == K_HELI && p->agl < 25.f && p->rotorSpd > 0.8f && p->coll > 0.4f) {
       float s = sat(1.f - p->agl / 25.f);

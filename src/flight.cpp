@@ -202,6 +202,9 @@ static void stepPlane(Unit& u, float dt) {
   float sAir = sat(qd / 1200.f);   // aerodynamic, so it fades out with airspeed
   wdot.x -= 1.4f * sPost * sgn(alpha) * sAir;
   wdot.z += 0.8f * sPost * sAir * sinf(u.pos.x * 0.07f + (float)(u.id));
+  // air brake: strong at speed, fading out before landing speed so approaches do not change
+  float grab = std::max(u.brakePos, u.sharpOn ? 0.9f * fabsf(u.sharpVis) * smooth(115.f, 135.f, V) : 0.f);
+  if (u.isPlayer && !u.onGround && grab > 0) F += u.vel * (-mass * 24.f * grab * (A.thrustAB > 0 ? smooth(85.f, 125.f, V) : smooth(75.f, 110.f, V)) / V);
   // landing thrusters: take over lift, braking and levelling. Stick = up/down and sideways, throttle = forward speed
   if (u.parked) { if (u.cThrottle > 0.1f || !u.onGround) u.parked = false; else u.brake = true; }
   float lt = u.wantLift && u.fuel > 0 ? 1.f : 0.f;
@@ -326,6 +329,8 @@ static void stepHeli(Unit& u, float dt) {
   }
   u.vel += F / mass * dt;
   u.pos += u.vel * dt;
+  u.brakePos += clampf((u.brake && !u.onGround ? 1.f : 0.f) - u.brakePos, -dt * 2.f, dt * 2.f);   // B in the air: slow down
+  if (u.isPlayer) { float k = 1.f - 0.7f * u.brakePos * dt; u.vel.x *= k; u.vel.z *= k; }
   u.w += wdot * dt;
   u.q = qintegrate(u.q, u.w, dt);
   if (u.pos.y - gWorld.floorAt(u.pos) < 0.8f && u.alive && gWorld.waterAt(u.pos.x, u.pos.z)) damageUnit(u.id, 9999.f, -1, true);
@@ -335,13 +340,34 @@ static void stepHeli(Unit& u, float dt) {
   u.ab = 0;
 }
 
+// Sharp turn: side thrusters swing the path round quickly while holding the height, so tight bends can be flown.
+// Slower is tighter: about 150 m radius at 120 m/s, 400 m at 200 m/s.
+static void sharpTurn(Unit& u, float dt, float natural) {
+  bool heli = u.kind == K_HELI;
+  u.sharpVis += clampf((u.sharpOn ? u.sharp : 0.f) - u.sharpVis, -3.5f * dt, 3.5f * dt);
+  if (!u.sharpOn || u.onGround) return;
+  float v = sqrtf(u.vel.x * u.vel.x + u.vel.z * u.vel.z); if (v < 3.f) return;
+  float want = u.sharpVis * (heli ? 0.9f : std::min(0.85f, 95.f / v)) * dt;
+  float extra = want > 0 ? clampf(want - natural, 0.f, want) : clampf(want - natural, want, 0.f);
+  float c = cosf(extra), s = sinf(extra); V3 o = u.vel;    // heading grows clockwise seen from above
+  u.vel.x = o.x * c - o.z * s; u.vel.z = o.x * s + o.z * c;
+  u.q = qmul(qaxis(V3(0, 1, 0), -extra), u.q);
+  if (heli) return;
+  u.vel.y += (u.cPitch * 28.f - u.vel.y) * sat(dt * 3.f);  // the stick still climbs and dives
+  V3 f = norm(norm(u.vel) + V3(0, 0.07f, 0));
+  u.q = qslerp(u.q, qmul(qlook(f), qaxis(V3(0, 0, 1), -1.05f * u.sharpVis)), sat(dt * 5.f));
+  u.w = u.w * (1.f - sat(dt * 5.f));
+  u.fuel = std::max(0.f, u.fuel - aeroFor(u.type).burnMil * fabsf(u.sharpVis) * dt);
+}
 void stepFlight(Unit& u, float dt) {
+  V3 v0 = u.vel;
   float vmaxdt = 1.f / 120.f;
   int n = std::max(1, (int)ceilf(dt / vmaxdt));
   float sdt = dt / n;
   for (int i = 0; i < n && u.alive; i++) {
     if (u.kind == K_HELI) stepHeli(u, sdt); else stepPlane(u, sdt);
   }
+  if (u.alive && u.isPlayer) sharpTurn(u, dt, wrapPi(atan2f(u.vel.x, -u.vel.z) - atan2f(v0.x, -v0.z)));
   // cave roofs and arches: rock above, so nothing to land on and no way through
   if (u.alive && u.ai == AI_PLAYER) {
     float L = gModels[u.type].length * 0.42f, S = u.kind == K_HELI ? 0.f : gModels[u.type].span * 0.45f, up = u.kind == K_HELI ? 2.8f : 1.2f;

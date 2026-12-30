@@ -100,6 +100,8 @@ struct Unit {
   bool shieldOn = false, boosting = false, beamOn = false;
   float boostVis = 0, shieldVis = 0, shieldHit = 0;       // smoothed for drawing
   V3 beamEnd;
+  bool sharpOn = false;  // sharp turn: side thrusters swing the aircraft round
+  float sharp = 0, sharpVis = 0;                          // wanted direction (-1 left, 1 right), and smoothed
   uint32_t netT = 0;     // time stamp of the network state being shown
 };
 

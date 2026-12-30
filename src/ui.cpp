@@ -602,6 +602,12 @@ void drawHUD(int W, int H, float time) {
     hudEnergy(*u, W, H, time);
     hudDrones(*u, W, H);
   }
+  if (u && G.hudOn && !u->onGround) {                     // air brake and sharp turn
+    char b[80]; const char* un = gSet.metric ? "KM/H" : "KT";
+    if (u->sharpOn) { snprintf(b, sizeof b, u->sharp < 0 ? "<<  SHARP TURN  %.0f %s" : u->sharp > 0 ? "SHARP TURN  %.0f %s  >>" : "SHARP TURN: STEER LEFT OR RIGHT", spdVal(u->speed), un); plateText(b, W * 0.5f, H * 0.17f, 24 * sU, HY); }
+    else if (u->brakePos > 0.2f) { snprintf(b, sizeof b, "AIR BRAKE  %.0f %s", spdVal(u->speed), un); plateText(b, W * 0.5f, H * 0.17f, 24 * sU, HY); }
+    else if (!mpActive() && u->agl < 300.f && gWorld.inGorge(u->pos.x, u->pos.z, 0)) plateText("B: AIR BRAKE     KEY ABOVE TAB + A / D: SHARP TURN", W * 0.5f, H * 0.17f, 18 * sU, HG);
+  }
   if (u) hudMission(*u, W, H, time);
   if (u && playerTipped()) {
     bool base = G.mission.type == MT_FREE;

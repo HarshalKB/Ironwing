@@ -25,7 +25,7 @@ Options: `--fullscreen`, `--q 0..3` (graphics quality), `--w 1920 --h 1080`. To 
 Modes: island free roam, missions, drone attack and multiplayer battle. Aircraft: F-16, F-22, A-10, AH-64, UH-60 and the X-77 Nova.
 
 Controls: W/S pitch, A/D roll, Q/E yaw, Shift/Ctrl or PgUp/PgDn throttle, Z full, C idle (collective on helicopters),
-B wheel brake, J landing thrusters (jets: gentle or vertical landings and takeoffs), G gear, X flaps, V view, L landing helper (airport direction and glide path), M map, P/Esc pause, O mouse stick, Y flight assist,
+B air brake in flight and wheel brake on the ground, key above Tab + A/D sharp turn, J landing thrusters (jets: gentle or vertical landings and takeoffs), G gear, X flaps, V view, L landing helper (airport direction and glide path), M map, P/Esc pause, O mouse stick, Y flight assist,
 K autopilot,
 Space/left click cannon, F fire selected weapon, R change weapon, T change target, H HUD, RMB look, F11 fullscreen. Land and stop at any airbase to refuel, rearm and repair.
 If the aircraft ends up on its back, Backspace flips it upright and Enter respawns at base.
@@ -35,6 +35,9 @@ Jets can also land on (and take off from) any reasonably flat ground: with the g
 Every island has a Grand Canyon (19 km), the narrow Serpent Gorge (12 km) and a wide Great Valley (13 km), with caves, rock arches
 and rock towers on the way. M opens the map: orange lines are canyons, purple stretches are caves, a white ring marks the way in.
 Down in a canyon the small radar zooms in and shows the bends ahead. Fly at about 300 to 350 knots and slow down before the bends.
+Tight bends: hold B to slow down (400 to 250 knots in about 3 seconds), then hold the key above Tab (`) and steer with A or D. Side thrusters swing
+the aircraft round while it holds its height; W and S still dive and climb. Let go and the wings come level. Slower is tighter: a 90 degree turn needs
+about 180 m at 250 knots and 400 m at 400 knots. A side button of the mouse does the same. It works for helicopters too, but not in multiplayer battles.
 Rock is solid, also overhead. Missions > Canyon run is a timed race from gate to gate through one of the canyons.
 
 ## Drone attack

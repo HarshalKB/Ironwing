@@ -36,7 +36,7 @@ static bool netSkip() { return errno == EINTR || errno == ECONNREFUSED; }
 
 // ---------------------------------------------------------------- bytes
 static const uint32_t MAGIC = 0x474E5749;                  // "IWNG"
-static const uint8_t VERSION = 4;                          // raise when packets or the world generator change
+static const uint8_t VERSION = 5;                          // raise when packets, the world generator or the way aircraft fly change
 enum PType : uint8_t { P_QUERY = 1, P_GAME, P_JOIN, P_WELCOME, P_REFUSE, P_DATA, P_BYE };
 enum EType : uint8_t { E_FIRE = 1, E_FLARE, E_HIT, E_DEATH, E_ROSTER, E_WIN, E_CRAFT };
 
