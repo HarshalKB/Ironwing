@@ -1,0 +1,74 @@
+// OpenGL functions for Windows, in place of the GLEW library. Made from the gl* calls in src/: add a line when a new one is used.
+#define GLEW_STATIC
+#include <GL/glew.h>
+#include <SDL.h>
+#define ALL \
+  X(PFNGLACTIVETEXTUREPROC, ActiveTexture) \
+  X(PFNGLATTACHSHADERPROC, AttachShader) \
+  X(PFNGLBEGINQUERYPROC, BeginQuery) \
+  X(PFNGLBINDBUFFERPROC, BindBuffer) \
+  X(PFNGLBINDBUFFERBASEPROC, BindBufferBase) \
+  X(PFNGLBINDFRAMEBUFFERPROC, BindFramebuffer) \
+  X(PFNGLBINDRENDERBUFFERPROC, BindRenderbuffer) \
+  X(PFNGLBINDVERTEXARRAYPROC, BindVertexArray) \
+  X(PFNGLBUFFERDATAPROC, BufferData) \
+  X(PFNGLBUFFERSUBDATAPROC, BufferSubData) \
+  X(PFNGLCHECKFRAMEBUFFERSTATUSPROC, CheckFramebufferStatus) \
+  X(PFNGLCLIPCONTROLPROC, ClipControl) \
+  X(PFNGLCOMPILESHADERPROC, CompileShader) \
+  X(PFNGLCREATEPROGRAMPROC, CreateProgram) \
+  X(PFNGLCREATESHADERPROC, CreateShader) \
+  X(PFNGLDELETEBUFFERSPROC, DeleteBuffers) \
+  X(PFNGLDELETEFRAMEBUFFERSPROC, DeleteFramebuffers) \
+  X(PFNGLDELETERENDERBUFFERSPROC, DeleteRenderbuffers) \
+  X(PFNGLDELETESHADERPROC, DeleteShader) \
+  X(PFNGLDELETEVERTEXARRAYSPROC, DeleteVertexArrays) \
+  X(PFNGLDRAWARRAYSINSTANCEDPROC, DrawArraysInstanced) \
+  X(PFNGLDRAWELEMENTSINSTANCEDPROC, DrawElementsInstanced) \
+  X(PFNGLENABLEVERTEXATTRIBARRAYPROC, EnableVertexAttribArray) \
+  X(PFNGLENDQUERYPROC, EndQuery) \
+  X(PFNGLFRAMEBUFFERRENDERBUFFERPROC, FramebufferRenderbuffer) \
+  X(PFNGLFRAMEBUFFERTEXTURE2DPROC, FramebufferTexture2D) \
+  X(PFNGLGENBUFFERSPROC, GenBuffers) \
+  X(PFNGLGENFRAMEBUFFERSPROC, GenFramebuffers) \
+  X(PFNGLGENQUERIESPROC, GenQueries) \
+  X(PFNGLGENRENDERBUFFERSPROC, GenRenderbuffers) \
+  X(PFNGLGENVERTEXARRAYSPROC, GenVertexArrays) \
+  X(PFNGLGENERATEMIPMAPPROC, GenerateMipmap) \
+  X(PFNGLGETPROGRAMINFOLOGPROC, GetProgramInfoLog) \
+  X(PFNGLGETPROGRAMIVPROC, GetProgramiv) \
+  X(PFNGLGETQUERYOBJECTIVPROC, GetQueryObjectiv) \
+  X(PFNGLGETQUERYOBJECTUI64VPROC, GetQueryObjectui64v) \
+  X(PFNGLGETSHADERINFOLOGPROC, GetShaderInfoLog) \
+  X(PFNGLGETSHADERIVPROC, GetShaderiv) \
+  X(PFNGLGETUNIFORMBLOCKINDEXPROC, GetUniformBlockIndex) \
+  X(PFNGLGETUNIFORMLOCATIONPROC, GetUniformLocation) \
+  X(PFNGLLINKPROGRAMPROC, LinkProgram) \
+  X(PFNGLMULTIDRAWELEMENTSPROC, MultiDrawElements) \
+  X(PFNGLRENDERBUFFERSTORAGEPROC, RenderbufferStorage) \
+  X(PFNGLSHADERSOURCEPROC, ShaderSource) \
+  X(PFNGLUNIFORM1FPROC, Uniform1f) \
+  X(PFNGLUNIFORM1IPROC, Uniform1i) \
+  X(PFNGLUNIFORM2FPROC, Uniform2f) \
+  X(PFNGLUNIFORM2IPROC, Uniform2i) \
+  X(PFNGLUNIFORM3FPROC, Uniform3f) \
+  X(PFNGLUNIFORM4FPROC, Uniform4f) \
+  X(PFNGLUNIFORMBLOCKBINDINGPROC, UniformBlockBinding) \
+  X(PFNGLUNIFORMMATRIX4FVPROC, UniformMatrix4fv) \
+  X(PFNGLUNIFORMMATRIX3FVPROC, UniformMatrix3fv) \
+  X(PFNGLUSEPROGRAMPROC, UseProgram) \
+  X(PFNGLVERTEXATTRIBDIVISORPROC, VertexAttribDivisor) \
+  X(PFNGLVERTEXATTRIBPOINTERPROC, VertexAttribPointer) \
+
+#define X(T, N) T __glew##N = nullptr;
+extern "C" {
+ALL
+GLboolean glewExperimental = GL_FALSE;
+#undef X
+GLenum GLEWAPIENTRY glewInit(void) {
+  bool ok = true;
+#define X(T, N) __glew##N = (T)SDL_GL_GetProcAddress("gl" #N); if (!__glew##N) { SDL_Log("missing gl" #N); ok = false; }
+  ALL
+  return ok ? GLEW_OK : GLEW_ERROR_NO_GL_VERSION;
+}
+}

@@ -1,0 +1,26 @@
+# built files
+/build/
+/build-win/
+/build-portable/
+/dist/
+/flightsim
+*.o
+*.zip
+*.tar.gz
+
+# personal files the game writes
+/progress.txt
+/progress.new
+/multiplayer.txt
+/ironwing-log.txt
+
+# old test pictures
+/shots/
+
+# of the unpacked library packages only the headers are needed
+/third_party/usr/bin/
+/third_party/usr/lib/
+/third_party/usr/share/
+
+.claude/
+.vscode/
