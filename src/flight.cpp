@@ -345,7 +345,9 @@ static void stepHeli(Unit& u, float dt) {
 static void sharpTurn(Unit& u, float dt, float natural) {
   bool heli = u.kind == K_HELI;
   u.sharpVis += clampf((u.sharpOn ? u.sharp : 0.f) - u.sharpVis, -3.5f * dt, 3.5f * dt);
-  if (!u.sharpOn || u.onGround) return;
+  if (!u.sharpOn || u.onGround) {                          // a climb or dive already being flown carries on into the turn
+    u.sharpVs = u.cPitch * u.vel.y > 0 ? clampf(u.vel.y, -28.f, 28.f) * fabsf(u.cPitch) : 0.f; u.sharpVa = 0; return;
+  }
   float v = sqrtf(u.vel.x * u.vel.x + u.vel.z * u.vel.z); if (v < 3.f) return;
   float want = u.sharpVis * (heli ? 0.9f : std::min(0.85f, 95.f / v)) * dt;
   float extra = want > 0 ? clampf(want - natural, 0.f, want) : clampf(want - natural, want, 0.f);
@@ -353,7 +355,9 @@ static void sharpTurn(Unit& u, float dt, float natural) {
   u.vel.x = o.x * c - o.z * s; u.vel.z = o.x * s + o.z * c;
   u.q = qmul(qaxis(V3(0, 1, 0), -extra), u.q);
   if (heli) return;
-  u.vel.y += (u.cPitch * 28.f - u.vel.y) * sat(dt * 3.f);  // the stick still climbs and dives
+  const float w = 1.8f;                                    // the stick still climbs and dives, building up as gently as in normal flight
+  u.sharpVa += (w * w * (u.cPitch * 28.f - u.sharpVs) - 2.f * w * u.sharpVa) * dt; u.sharpVs += u.sharpVa * dt;
+  u.vel.y += (u.sharpVs - u.vel.y) * sat(dt * 3.f);
   V3 f = norm(norm(u.vel) + V3(0, 0.07f, 0));
   u.q = qslerp(u.q, qmul(qlook(f), qaxis(V3(0, 0, 1), -1.05f * u.sharpVis)), sat(dt * 5.f));
   u.w = u.w * (1.f - sat(dt * 5.f));
